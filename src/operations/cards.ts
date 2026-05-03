@@ -13,6 +13,23 @@ import {
 } from "../schemas/requests.js";
 import { CardResponse, CardIncludedSchema } from "../schemas/responses.js";
 
+const POSITION_STEP = 65536;
+
+async function getAppendPosition(listId: string): Promise<number> {
+  const response = await plankaClient.get<unknown>(`/api/lists/${listId}`);
+  const included = (response as { included?: { cards?: Array<{ position?: number | null }> } }).included;
+
+  const positions = (included?.cards || [])
+    .map((card) => card.position)
+    .filter((position): position is number => typeof position === "number" && Number.isFinite(position));
+
+  if (positions.length === 0) {
+    return POSITION_STEP;
+  }
+
+  return Math.max(...positions) + POSITION_STEP;
+}
+
 /**
  * Card details with all related entities.
  */
@@ -31,13 +48,14 @@ export interface CardDetails {
  */
 export async function createCard(input: CreateCardInput): Promise<Card> {
   const validated = CreateCardSchema.parse(input);
+  const position = validated.position ?? (await getAppendPosition(validated.listId));
 
   const response = await plankaClient.post<unknown>(
     `/api/lists/${validated.listId}/cards`,
     {
       name: validated.name,
       description: validated.description,
-      position: validated.position,
+      position,
       type: validated.type, // Required for PLANKA 2.0
       dueDate: validated.dueDate,
     }
@@ -93,10 +111,11 @@ export async function updateCard(
  */
 export async function moveCard(input: MoveCardInput): Promise<Card> {
   const validated = MoveCardSchema.parse(input);
+  const position = validated.position ?? (await getAppendPosition(validated.listId));
 
   const updatePayload: Record<string, unknown> = {
     listId: validated.listId,
-    position: validated.position,
+    position,
   };
 
   if (validated.boardId) {

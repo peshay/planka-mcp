@@ -9,7 +9,7 @@ export const CreateCardSchema = z.object({
   listId: z.string(),
   name: z.string().min(1, "Card name required"),
   description: z.string().optional(),
-  position: z.number().optional().default(65536),
+  position: z.number().optional(),
   type: CardTypeSchema.optional().default("project"), // Required for PLANKA 2.0
   dueDate: z.string().optional(),
 });
@@ -29,7 +29,7 @@ export type UpdateCardInput = z.input<typeof UpdateCardSchema>;
 export const MoveCardSchema = z.object({
   cardId: z.string(),
   listId: z.string(),
-  position: z.number().optional().default(65536),
+  position: z.number().optional(),
   boardId: z.string().optional(),
 });
 export type MoveCardInput = z.input<typeof MoveCardSchema>;
