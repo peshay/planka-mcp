@@ -328,7 +328,7 @@ export const moveCardTool = {
       const card = await moveCard({
         cardId: params.cardId,
         listId: params.listId,
-        position: params.position ?? 65536,
+        position: params.position,
       });
 
       return {
